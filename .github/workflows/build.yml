@@ -42,13 +42,15 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-path
 
-      - name: Install deps (ldid, dpkg, zstd, GNU make)
+      - name: Install deps (ldid, dpkg, zstd, libarchive, GNU make)
         run: |
           set -euo pipefail
           command -v ldid    >/dev/null 2>&1 || brew install ldid
           command -v dpkg-deb >/dev/null 2>&1 || brew install dpkg
           command -v zstd    >/dev/null 2>&1 || brew install zstd
           command -v gmake   >/dev/null 2>&1 || brew install make
+          # libjailbreak + dopamine link -larchive and include its headers.
+          brew list libarchive >/dev/null 2>&1 || brew install libarchive
           if command -v brew >/dev/null 2>&1 && brew --prefix make >/dev/null 2>&1; then
             echo "PATH=$(brew --prefix make)/libexec/gnubin:$PATH" >> "$GITHUB_ENV"
           fi
