@@ -42,10 +42,9 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-path
 
-      - name: Install deps (ldid, dpkg, zstd, libarchive, GNU make)
+      - name: Install deps (dpkg, zstd, libarchive, GNU make)
         run: |
           set -euo pipefail
-          command -v ldid    >/dev/null 2>&1 || brew install ldid
           command -v dpkg-deb >/dev/null 2>&1 || brew install dpkg
           command -v zstd    >/dev/null 2>&1 || brew install zstd
           command -v gmake   >/dev/null 2>&1 || brew install make
@@ -86,6 +85,29 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/trustcache" 2>&1 | head -1 || true
 
+      - name: Build ldid (Procursus)
+        run: |
+          set -euo pipefail
+          # Application/Makefile signs the .app *directory* with `ldid -s`.
+          # brew's saurik ldid (v2.1.5) asserts flag_S on directories; only the
+          # Procursus C++ ldid supports `-s <dir>` (and merges/preserves the
+          # executable entitlements set by the preceding `ldid -S...`). Build it
+          # from source against brew OpenSSL + libplist, like trustcache above.
+          brew list openssl  >/dev/null 2>&1 || brew install openssl
+          brew list libplist >/dev/null 2>&1 || brew install libplist
+          OPENSSL_PREFIX="$(brew --prefix openssl)"
+          LIBPLIST_PREFIX="$(brew --prefix libplist)"
+          git clone --depth 1 https://github.com/ProcursusTeam/ldid.git "$RUNNER_TEMP/ldid"
+          make -C "$RUNNER_TEMP/ldid" CXX=c++ VERSION=2.1.5-procursus8 \
+            LIBCRYPTO_INCLUDES="-I$OPENSSL_PREFIX/include" \
+            LIBCRYPTO_LIBS="-L$OPENSSL_PREFIX/lib -lcrypto" \
+            LIBPLIST_INCLUDES="-I$LIBPLIST_PREFIX/include" \
+            LIBPLIST_LIBS="-L$LIBPLIST_PREFIX/lib -lplist-2.0"
+          mkdir -p "$HOME/.local/bin"
+          cp "$RUNNER_TEMP/ldid/ldid" "$HOME/.local/bin/ldid"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/ldid" 2>&1 | head -1 || true
+
       - name: Download Procursus bootstraps
         run: |
           set -euo pipefail
@@ -98,6 +120,14 @@ jobs:
         run: |
           set -euo pipefail
           export THEOS BUILD_STANDALONE=0 NIGHTLY=0
+          # Must be the Procursus ldid (supports `ldid -s <dir>`); brew's saurik
+          # ldid may linger on this persistent runner from earlier runs.
+          command -v ldid
+          ldid 2>&1 | head -1
+          case "$(ldid 2>&1 | head -1)" in
+            *procursus*) : ;;
+            *) echo "ERROR: ldid on PATH is not the Procursus build"; exit 1 ;;
+          esac
           make -C BaseBin
           make -C Packages
           make -C Application
