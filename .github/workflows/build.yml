@@ -66,17 +66,23 @@ jobs:
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
           echo "$THEOS/bin" >> "$GITHUB_PATH"
 
-      - name: Ensure trustcache tool
+      - name: Build trustcache (CRKatri)
         run: |
           set -euo pipefail
-          if ! command -v trustcache >/dev/null 2>&1; then
-            brew install trustcache 2>/dev/null || {
-              echo "trustcache not on PATH and not in brew; BaseBin needs it." >&2
-              echo "Install it on the runner (Procursus trustcache) and re-run." >&2
-              exit 1
-            }
+          if command -v trustcache >/dev/null 2>&1; then
+            echo "trustcache already on PATH"; trustcache 2>&1 | head -1 || true; exit 0
           fi
-          trustcache --help >/dev/null 2>&1 || true
+          # macOS has no libmd; build against brew OpenSSL (OPENSSL=1 -> -lcrypto).
+          brew list openssl >/dev/null 2>&1 || brew install openssl
+          OPENSSL_PREFIX="$(brew --prefix openssl)"
+          export CPATH="$OPENSSL_PREFIX/include${CPATH:+:$CPATH}"
+          export LIBRARY_PATH="$OPENSSL_PREFIX/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
+          git clone --depth 1 https://github.com/CRKatri/trustcache.git "$RUNNER_TEMP/trustcache"
+          make -C "$RUNNER_TEMP/trustcache" OPENSSL=1 CC=clang
+          mkdir -p "$HOME/.local/bin"
+          cp "$RUNNER_TEMP/trustcache/trustcache" "$HOME/.local/bin/trustcache"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/trustcache" 2>&1 | head -1 || true
 
       - name: Download Procursus bootstraps
         run: |
