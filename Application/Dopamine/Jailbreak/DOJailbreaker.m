@@ -383,15 +383,13 @@ static BOOL LabCredCapture(uint64_t ucred, LabCredSnapshot *out)
     // credential once before giving up. Only this ucred is touched so the
     // cleanup restore still covers every edited byte.
     if (getuid() != 0) {
-        uint32_t rb = 0;
-        kread32(ucred + koffsetof(ucred, uid), &rb);
+        uint32_t rb = kread32(ucred + koffsetof(ucred, uid));
         printf("CRED_VERIFY uid_readback=%u ucred=%#llx getuid=%d\n", rb, ucred, getuid());
         kwrite32(ucred + koffsetof(ucred, svuid), 0);
         kwrite32(ucred + koffsetof(ucred, ruid), 0);
         kwrite32(ucred + koffsetof(ucred, uid), 0);
         kwrite32(proc + koffsetof(proc, svuid), 0);
-        uint32_t rb2 = 0;
-        kread32(ucred + koffsetof(ucred, uid), &rb2);
+        uint32_t rb2 = kread32(ucred + koffsetof(ucred, uid));
         printf("CRED_VERIFY retry uid_readback=%u getuid=%d\n", rb2, getuid());
     }
 
