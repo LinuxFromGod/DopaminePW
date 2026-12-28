@@ -3735,6 +3735,8 @@
 					"$(inherited)",
 					"-lcompression",
 					"-lz",
+					"-framework",
+					IOKit,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.opa334.Terminus;
 				USE_HEADERMAP = NO;
@@ -3787,6 +3789,8 @@
 					"$(inherited)",
 					"-lcompression",
 					"-lz",
+					"-framework",
+					IOKit,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.opa334.Terminus;
 				USE_HEADERMAP = NO;
