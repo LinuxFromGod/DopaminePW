@@ -15,16 +15,14 @@ permissions:
 
 jobs:
   build:
-    # Self-hosted macOS runner with Xcode 27 (iOS 27 SDK), labeled "xcode-27".
-    # GitHub-hosted images only ship Xcode 26.x, which cannot compile the
-    # Terminus iOS 27 layouts. Register your Mac:
-    #   repo Settings -> Actions -> Runners -> New self-hosted runner (macOS)
-    #   ./config.sh --url https://github.com/ezvxxx/DopaminePW \
-    #     --token <RUNNER_TOKEN> --labels xcode-27
-    # Only push-to-main / dispatch trigger this (no pull_request), so untrusted
-    # fork PRs never execute on your machine.
+    # GitHub-hosted runner image with Xcode 27 (iOS 27 SDK), label "xcode-27".
+    # Since autumn 2026 this image is generally available on hosted runners
+    # (actions/runner-images issue #14404 + changelog 2026-09-10), so a fork
+    # builds for free on a public repo — no self-hosted Mac needed anymore.
+    # If the label ever fails to match, use `macos-26` instead: the
+    # "Select Xcode 27" step below picks up /Applications/Xcode_27*.app.
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
